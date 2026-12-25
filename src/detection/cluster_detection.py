@@ -200,13 +200,16 @@ class AbuseClusterDetector:
             # Only signals shared by ≥2 users are interesting
             shared = grouped[grouped["users"].apply(len) >= 2]
 
+            on_shared = df[df[signal_col].isin(shared[signal_col])]
+            times_by_signal = dict(iter(
+                on_shared.groupby([signal_col, "user_id"])["timestamp"]
+            ))
+
             for _, row in shared.iterrows():
-                users = list(row["users"])
+                users = sorted(row["users"])
                 # Timestamps per user for this signal value
                 ts_map: dict[Any, pd.Series] = {
-                    uid: df.loc[
-                        df["user_id"] == uid, "timestamp"
-                    ].reset_index(drop=True)
+                    uid: times_by_signal[(row[signal_col], uid)]
                     for uid in users
                 }
                 # Generate all unique pairs
@@ -379,6 +382,45 @@ class AbuseClusterDetector:
             len(scored),
             scored[0]["risk_score"] if scored else 0.0,
         )
+        return scored
+
+    def score_rings(
+        self, G: nx.Graph, clusters: list[set[Any]]
+    ) -> list[dict[str, Any]]:
+        """
+        Score clusters by evidence of coordination instead of by size.
+
+        ``score_clusters`` rewards size and density, so a busy office behind
+        one IP outranks a real ring. This score ignores both. Over the linked
+        pairs in a cluster it takes the plain mean of three signals in [0, 1]:
+
+        1. **device_share** - fraction of pairs that used the same device.
+        2. **breadth** - mean of ``1 - 1/k`` where ``k`` is the number of
+           distinct IPs and devices a pair shares. One shared IP counts 0.
+        3. **sync** - mean fraction of event pairs within
+           ``temporal_window_hours`` of each other.
+
+        Returns the clusters with two or more members, sorted descending by
+        ``risk_score`` (0-100), each with its three signals.
+        """
+        scored: list[dict[str, Any]] = []
+        for cid, members in enumerate(clusters):
+            edges = [d for _, _, d in G.subgraph(members).edges(data=True)]
+            if not edges:
+                continue
+            signals = {
+                "device_share": float(np.mean([d["shared_devices"] > 0 for d in edges])),
+                "breadth": float(np.mean([1 - 1 / d["total_shared"] for d in edges])),
+                "sync": float(np.mean([d["temporal_overlap"] for d in edges])),
+            }
+            scored.append({
+                "cluster_id": cid,
+                "size": len(members),
+                "members": sorted(members),
+                "risk_score": round(100.0 * float(np.mean(list(signals.values()))), 2),
+                **{name: round(value, 4) for name, value in signals.items()},
+            })
+        scored.sort(key=lambda c: c["risk_score"], reverse=True)
         return scored
 
     def escalate_risks(

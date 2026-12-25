@@ -29,7 +29,7 @@ setup(
     ],
     entry_points={
         "console_scripts": [
-            "abuse-detection=src.__init__:main",
+            "abuse-detection=src.cli:main",
         ],
     },
 )

@@ -1,5 +1,10 @@
 # Abuse Pattern Detection & Risk Monitoring System — Architecture
 
+> **Design notes, not a description of the code.** This is a plan for a larger
+> deployment. Kafka, S3, database reads and writes, daily retraining, the
+> latency targets and the failure recovery steps below are **not implemented**.
+> See the [README](README.md) for what runs today.
+
 ## 1. System Overview
 
 The Abuse Pattern Detection & Risk Monitoring System is a production-grade,

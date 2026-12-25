@@ -1,37 +1,19 @@
-version: "3.9"
 # NOTE: This file is for local development only.
 # For production, override DB_PASSWORD (and all secrets) via a .env file
 # or your secrets manager — never commit real credentials to source control.
 
 services:
-  # -----------------------------------------------------------------------
-  # Application service
-  # -----------------------------------------------------------------------
+  # Runs the synthetic demo once and exits: docker compose run --rm app
+  # Any other command works too:          docker compose run --rm app eval
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: abuse_detection_app
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./config:/app/config:ro
-      - ./logs:/app/logs
-    environment:
-      - DB_HOST=postgres
-      - DB_PORT=5432
-      - DB_NAME=${DB_NAME:-abuse_monitoring_db}
-      - DB_USER=${DB_USER:-db_user}
-      - DB_PASSWORD=${DB_PASSWORD:-changeme}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
+    build: .
 
   # -----------------------------------------------------------------------
-  # PostgreSQL database service
+  # PostgreSQL with sql/schema.sql loaded. The Python code does not use it yet,
+  # so it only starts when asked for: docker compose --profile db up
   # -----------------------------------------------------------------------
   postgres:
+    profiles: ["db"]
     image: postgres:15
     container_name: abuse_detection_postgres
     environment:
