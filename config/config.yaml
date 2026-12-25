@@ -23,6 +23,9 @@ anomaly_detection:
   zscore_weight: 0.45            # weight of z-score signal in combined risk
   random_state: 42
 
+cluster_detection:
+  ring_risk_threshold: 25        # score_rings cut-off; best F1 on dev seeds 1-10
+
 feature_engineering:
   rolling_windows:               # minutes - used for action-frequency aggregations
     - 5
