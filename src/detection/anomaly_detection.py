@@ -1,7 +1,7 @@
 """
 anomaly_detection.py
 ====================
-Production-grade anomaly detection pipeline for the Abuse Pattern
+Anomaly detection pipeline for the Abuse Pattern
 Detection & Risk Monitoring System.
 
 Architecture overview
@@ -16,10 +16,8 @@ Architecture overview
 3. The two score streams are blended into a calibrated 0-100 risk score
    and optionally stored back to the database.
 
-Throughput
-----------
-Both detectors rely exclusively on vectorised NumPy/sklearn operations and
-can comfortably process 1 M+ rows per minute on a single core.
+Both detectors use vectorised NumPy/sklearn operations. Run
+``abuse-detection eval`` to time the pipeline on your machine.
 """
 
 from __future__ import annotations
